@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scholarship Match Model</title>
+<meta name="robots" content="noindex">
+<meta name="claude:search" content="An interactive scholarship match calculator for endowed scholarship giving. A viewer picks a match program or an unmatched endowed scholarship, sets the gift size or number of scholarships, and sees the gift and match fill a bar against the giving levels, with the fund total, multiplier, yearly support and pledge schedule. Includes a side-by-side comparison table. Brown and white briefing style.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: clear, exact, generous; a gift officer's calculator a donor can drive in the room.
+IDEA: the scholarship giving-levels ladder, with the donor's gift and the match filling it.
+PICTURE: one long bar on the levels scale: brown for the donor, teal for the match, a ghost tick where the gift alone would land.
+COLOUR and TYPE: Lehigh brown on white, teal accent for match money only; Libre Franklin.
+LAYOUT: title and path choice, then the ladder bar wide, controls left and readout right, comparison table, notes.
+*/
+:root{color-scheme:light;
+--bg:#ffffff;--ink:#22160f;--mute:#6d5d52;
+--brown:#4f2c14;--gift:#4f2c14;--rule:#e6dcd3;
+--acc:#137a86;--warn:#b8401c;--panel:#f7f2ed;--track:#efe7df}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(16px,3vw,32px) max(3vw,12px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4.2vw,48px);line-height:1.06;font-weight:800;margin:0 0 12px;text-wrap:balance;color:var(--brown);max-width:21ch}
+h2{font-size:clamp(22px,2.6vw,30px);line-height:1.1;margin:0 0 10px;text-wrap:balance}
+.kick{font-size:14px;font-weight:600;color:var(--acc);margin:0 0 8px}
+.lede{font-size:17px;max-width:66ch;color:var(--mute);margin:0 0 22px}
+.paths{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:0 0 26px}
+.path{text-align:left;font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var(--rule);border-radius:10px;padding:12px 14px;cursor:pointer;min-height:44px}
+.path b{display:block;font-size:15px;line-height:1.25}.path span{display:block;font-size:13px;color:var(--mute);margin-top:4px;line-height:1.3}
+.path[aria-pressed=true]{border-color:var(--brown);box-shadow:inset 0 0 0 1.5px var(--brown);background:var(--panel)}
+.path:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.ladder{position:relative;margin:8px 0 6px}
+.say{font-size:clamp(19px,2.2vw,24px);line-height:1.35;font-weight:500;max-width:62ch;margin:0 0 22px;text-wrap:pretty}
+.say b{font-weight:800;color:var(--brown)}.say em{font-style:normal;font-weight:800;color:var(--acc)}
+.fig{position:relative;height:150px}.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mute);margin:4px 0 0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.35;padding:7px 10px;border-radius:6px;opacity:0;transition:opacity .12s;white-space:nowrap;z-index:2}
+.model{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,3vw,40px);align-items:start;margin-top:26px}
+.ctl{border-top:1px solid var(--rule);padding-top:16px}
+.ctl h3,.out h3{font-size:15px;margin:0 0 4px;color:var(--brown)}
+.ctl p{margin:0 0 12px;font-size:14px;color:var(--mute)}
+.step{display:flex;align-items:center;gap:12px;margin:8px 0 6px}
+.step button{width:44px;height:44px;border-radius:22px;border:1.5px solid var(--brown);background:transparent;color:var(--brown);font:700 22px/1 "Libre Franklin",sans-serif;cursor:pointer}
+.step button:disabled{opacity:.35;cursor:default}
+.step output{font-size:28px;font-weight:800;min-width:2ch;text-align:center}
+.range{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:12px;align-items:center;margin:8px 0}
+input[type=range]{width:100%;height:44px;accent-color:var(--brown)}
+.money{display:flex;align-items:center;gap:4px;font-size:16px}
+.money input,.set input{font:16px "Libre Franklin",sans-serif;padding:9px 8px;border:1px solid var(--rule);border-radius:6px;background:var(--bg);color:var(--ink);width:100%;text-align:right}
+.slots{font-size:13px;color:var(--mute);margin-top:4px}
+.dots{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0 2px}
+.dots i{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--acc)}
+.dots i.u{background:var(--acc)}.dots i.t{border-color:var(--rule);background:var(--track)}
+.ph{font-size:11px;font-weight:600;color:var(--warn);white-space:nowrap}
+.out{background:var(--panel);border-radius:12px;padding:clamp(18px,2.4vw,28px)}
+.hero{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.hero .v{font-size:clamp(40px,5.4vw,58px);font-weight:800;line-height:1;color:var(--brown)}
+.hero .m{font-size:22px;font-weight:800;color:var(--acc)}.hero .ml{font-size:14px;color:var(--mute);flex-basis:100%;margin-top:-6px}
+.heroL{font-size:14px;color:var(--mute);margin:6px 0 16px}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 18px;border-top:1px solid var(--rule);padding-top:14px}
+.t .v{font-size:22px;font-weight:700;line-height:1.15;white-space:nowrap}
+.t .l{font-size:13px;line-height:1.35}
+.gets{margin:16px 0 0;padding:14px 0 0;border-top:1px solid var(--rule);list-style:none}
+.gets li{padding:4px 0 4px 26px;position:relative;font-size:15px}
+.gets li::before{content:"";position:absolute;left:2px;top:11px;width:12px;height:7px;border-left:2.5px solid var(--acc);border-bottom:2.5px solid var(--acc);transform:rotate(-45deg)}
+.gets li.no{color:var(--mute)}.gets li.no::before{border-color:var(--rule)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{font-size:13px;font-weight:600;color:var(--mute);text-align:right;padding:8px 10px;border-bottom:2px solid var(--brown)}
+th:first-child,td:first-child{text-align:left}
+td{padding:11px 10px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+td:first-child{white-space:normal;font-weight:600}
+td small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+tr.sel td{background:var(--panel)}
+.scroll{overflow-x:auto}
+details{margin-top:22px;border-top:1px solid var(--rule);padding-top:12px}
+summary{cursor:pointer;font-weight:600;min-height:32px}
+.set{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:10px}
+.set label{font-size:13px;color:var(--mute);display:flex;flex-direction:column;gap:4px}
+.set input{max-width:170px;text-align:left}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:24px;font-size:15px}
+.notes h3{font-size:16px;margin:0 0 6px}.notes p{margin:0 0 8px;color:var(--mute)}
+@media(max-width:860px){.model{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.tiles{grid-template-columns:1fr 1fr}.range{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute);font-weight:400}.stack tr{border-bottom:1px solid var(--rule)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<section class="band"><div class="wrap">
+<div class="paths" id="paths" role="group" aria-label="Ways to give"></div>
+<p class="say" id="say" aria-live="polite"></p>
+<div class="ladder"><div class="fig" id="f"><svg id="s" role="img" aria-label="Your gift and the match shown against the scholarship giving levels"></svg><div class="tip" id="tip"></div></div>
+<div class="legend"><span><i style="background:var(--gift)"></i>Your gift</span><span><i style="background:var(--acc)"></i>Match</span><span><i style="width:0;height:14px;border-left:2px dashed var(--mute);border-radius:0;background:transparent;vertical-align:-2px"></i>Without the match, the fund would stop here</span></div></div>
+
+<div class="model">
+<div class="ctl" id="ctl"></div>
+<aside class="out" aria-live="polite">
+<div class="hero"><span class="v" id="hFund"></span><span class="m" id="hMult"></span><span class="ml" id="hMultL"></span></div>
+<div class="heroL" id="hL"></div>
+<div class="tiles" id="tiles"></div>
+<h3 style="margin-top:16px">What this level provides</h3>
+<ul class="gets" id="gets"></ul>
+</aside>
+</div>
+</div></section>
+
+<section class="band" style="border-top:1px solid var(--rule)"><div class="wrap">
+<h2>Every option side by side</h2>
+<p class="lede" style="margin-bottom:14px">One scholarship on each path.</p>
+<div class="scroll"><table class="stack" id="cmp"><thead><tr><th>Option</th><th>Your gift</th><th>Match</th><th>Endowed fund</th><th>Multiplier</th><th>Support a year</th><th>Pledge a year over five years</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<div class="band" style="padding-top:0"><div class="wrap"><p class="slots">Gifts may be paid over five years. Questions? Development and Alumni Relations · GOcampaign@lehigh.edu · (866) 758-2586</p></div></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const usd=v=>'$'+Math.round(v).toLocaleString('en-US');
+const short=v=>v>=1e6?'$'+(v/1e6).toFixed(2).replace(/\.?0+$/,'')+'M':'$'+Math.round(v/1e3)+'K';
+/* ================= EDIT THESE BEFORE PUBLISHING =================
+   p     endowment payout rate, in percent
+   soar  Soaring Together university match, in dollars (not on the giving sheet: confirm)
+   coh   College of Health match per $1 given (not on the giving sheet: confirm)
+   mx    right end of the giving-level bar, in dollars
+   show  set an option to true once its match is confirmed, false to hide it
+   ================================================================= */
+const S={p:5,rs:8,ms:10,soar:500000,coh:1,mx:1500000};
+const show={rossin:true,maida:true,soar:false,coh:false,endow:true};
+const P=[
+ {id:'maida',n:'Maida Family match',sub:'$150,000 plus a $100,000 match',kind:'unit',unit:150000,m:()=>100000,slots:'ms',max:()=>S.ms,
+  pref:'students in intercollege programs: Computer Science and Business, Integrated Business and Health, Integrated Business and Engineering, or IDEAS',by:'the Maida Family',note:'Only ten scholarships will be matched.'},
+ {id:'rossin',n:'Rossin College match',sub:'$125,000, matched dollar for dollar',kind:'unit',unit:125000,m:()=>125000,slots:'rs',max:()=>S.rs,
+  pref:'an undergraduate engineering student in the Rossin College',by:'an anonymous alumnus, dollar for dollar',note:'Only eight scholarships will be created through this match.'},
+ {id:'soar',n:'Soaring Together',sub:'$500,000 with a university match',kind:'unit',unit:500000,m:()=>S.soar,max:()=>3,
+  pref:'students who embody the spirit of coeducation and equitable community',by:'the university',note:'Provides a full-tuition merit scholarship, experiential learning, and mentorship.'},
+ {id:'coh',n:'College of Health Scholars',sub:'Any amount with a university match',kind:'var',min:100000,def:250000,m:a=>a*S.coh,
+  pref:'College of Health merit scholars',by:'the university',note:'At full level, provides full tuition plus research, immersive learning, and mentorship.'},
+ {id:'endow',n:'Endowed scholarship',sub:'From $50,000, no match',kind:'var',min:50000,def:250000,m:()=>0,
+  pref:'',by:'',note:''}].filter(p=>show[p.id]);
+const st={id:'maida',n:{rossin:1,maida:1,soar:1},a:{coh:250000,endow:250000}};
+if(!P.find(p=>p.id==st.id))st.id=P[0].id;
+const levels=[{v:50000,t:'$50K',l:'Fund established'},{v:100000,t:'$100K',l:'Name the fund'},{v:250000,t:'$250K',l:'Name and set a preference'},{v:1000000,t:'$1M',l:'Full average aid package'},{v:1500000,t:'$1.5M',l:'Full cost of attendance'}];
+const lvl=v=>levels.filter(x=>v>=x.v).pop();
+
+function calc(p,count){
+ const k=count??(p.kind=='unit'?st.n[p.id]:1);
+ const gift=p.kind=='unit'?p.unit*k:st.a[p.id],match=p.kind=='unit'?p.m()*k:p.m(gift),fund=gift+match,per=fund/k,giftPer=gift/k;
+ return{k,gift,match,fund,per,giftPer,mult:fund/gift,yr:fund*S.p/100,pledge:gift/5};
+}
+$('paths').innerHTML=P.map(p=>`<button type="button" class="path" data-id="${p.id}" aria-pressed="false"><b>${p.n}</b><span>${p.sub}</span></button>`).join('');
+
+function ctl(){
+ const p=P.find(x=>x.id==st.id);let h='';
+ if(p.kind=='unit'){const mx=p.max(),k=Math.min(st.n[p.id],Math.max(mx,1));st.n[p.id]=k;
+  st.n[p.id]=1;
+  h=`<h3>Your gift</h3><p>${usd(p.unit)} from you${p.m()?`, plus ${usd(p.m())} from ${p.by}`:''}.</p><div class="slots">${p.note}</div>`;
+ }else{const a=st.a[p.id];
+  h=`<h3>Your gift</h3><p>${p.id=='coh'?`Complemented by university funding, ${S.coh==1?'dollar for dollar':S.coh+' for each dollar'}.`:'An endowed fund in your name, with no match. Choose any amount from $50,000.'}</p>
+  <div class="range"><input type="range" id="rg" min="${p.min}" max="${S.mx}" step="25000" value="${a}" aria-label="Gift amount"><div class="money">$<input type="number" id="amt" min="${p.min}" step="5000" value="${a}" inputmode="numeric" aria-label="Gift amount in dollars"></div></div>
+  <div class="slots">${p.note||'Every endowed fund receives annual reports on fund value, growth, and impact. Funds of $100,000 or more also bring personal thank-you statements from students and the chance to meet the students who benefit.'}</div>`;
+ }
+ $('ctl').innerHTML=h;
+}
+const s=$('s'),tip=$('tip');let R;
+function draw(){
+ if(!R)return;const W=s.clientWidth,H=s.clientHeight,narrow=W<560;
+ const top=Math.max(S.mx,R.c.per*1.04),L=0,Rr=narrow?8:18,x=v=>L+v/top*(W-L-Rr),bt=48,bh=36;
+ let g=`<rect x="${L}" y="${bt}" width="${W-L-Rr}" height="${bh}" rx="6" fill="var(--track)"/>`;
+ const gw=x(R.c.giftPer)-x(0),mw=x(R.c.per)-x(R.c.giftPer);
+ g+=`<rect x="${L}" y="${bt}" width="${Math.max(gw,3)}" height="${bh}" rx="6" fill="var(--gift)" data-t="g"/>`;
+ if(mw>0)g+=`<rect x="${L+gw+2}" y="${bt}" width="${Math.max(mw-2,2)}" height="${bh}" rx="6" fill="var(--acc)" data-t="m"/>`;
+ if(R.c.match>0)g+=`<line x1="${x(R.c.giftPer)}" x2="${x(R.c.giftPer)}" y1="${bt-8}" y2="${bt+bh+8}" stroke="var(--mute)" stroke-width="2" stroke-dasharray="3 3"/>`;
+ levels.forEach((lv,i)=>{const xx=x(lv.v),hit=R.c.per>=lv.v,show=i>=2||(i==1&&!narrow);
+  g+=`<line x1="${xx}" x2="${xx}" y1="${bt+bh}" y2="${bt+bh+12}" stroke="${hit?'var(--ink)':'var(--mute)'}" stroke-width="1.5"/>`;
+  if(show)g+=`<text x="${xx}" y="${bt+bh+30}" font-size="13" font-weight="${hit?700:400}" text-anchor="${i==4&&xx>W-60?'end':'middle'}" fill="${hit?'var(--ink)':'var(--mute)'}">${lv.t}</text>`;
+  if(!narrow&&i>=2)g+=`<text x="${xx}" y="${bt+bh+48}" font-size="12" text-anchor="${i==4&&xx>W-90?'end':'middle'}" fill="var(--mute)">${lv.l}</text>`});
+ const ex=x(R.c.per);g+=`<text x="${Math.min(Math.max(ex,40),W-Rr)}" y="${bt-14}" font-size="15" font-weight="800" text-anchor="${ex>W-80?'end':ex<40?'start':'middle'}" fill="var(--ink)">${short(R.c.per)}${R.c.k>1?' each':''}</text>`;
+ s.innerHTML=g;
+}
+s.addEventListener('pointermove',e=>{const t=e.target.dataset?.t;if(!t||!R){tip.style.opacity=0;return}const b=$('f').getBoundingClientRect();
+ tip.innerHTML=t=='g'?`<b>Your gift</b><br>${usd(R.c.giftPer)}${R.c.k>1?' per scholarship':''}`:`<b>Match from ${R.p.by}</b><br>${usd(R.c.per-R.c.giftPer)}${R.c.k>1?' per scholarship':''}`;
+ tip.style.opacity=1;tip.style.left=Math.max(0,Math.min(e.clientX-b.left+12,b.width-220))+'px';tip.style.top='0px'});
+s.addEventListener('pointerleave',()=>tip.style.opacity=0);
+const ro=new ResizeObserver(draw);ro.observe(s);
+
+function render(){
+ const p=P.find(x=>x.id==st.id),c=calc(p);R={p,c};
+ document.querySelectorAll('.path').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id==st.id));
+ const L1=lvl(c.giftPer),L2=lvl(c.per),many=c.k>1;
+ let say;
+ if(c.giftPer<50000)say=`Endowed funds start at <b>$50,000</b>.`;
+ else if(c.match>0){say=`Your <b>${usd(c.gift)}</b>, paid as ${usd(c.pledge)} a year over five years, becomes <em>${usd(c.fund)}</em> in endowed scholarship${many?` across ${c.k} funds`:''}.`;
+  if(L2!==L1)say+=` On its own, ${usd(c.giftPer)} reaches the ${L1?usd(L1.v)+' level':'minimum'}. Matched, ${many?'each fund':'the fund'} reaches the ${usd(L2.v)} level: ${L2.l.toLowerCase()}.`;
+  else say+=c.mult==2?' That is twice what your gift alone would endow.':` That is ${c.mult.toFixed(2).replace(/\.?0+$/,'')} times what your gift alone would endow.`}
+ else say=`Your <b>${usd(c.gift)}</b>, paid as ${usd(c.pledge)} a year over five years, creates a permanent fund at the ${usd(L2.v)} level: ${L2.l.toLowerCase()}.`;
+ $('say').innerHTML=say;
+ $('hFund').textContent=usd(c.fund);$('hMult').textContent=c.match?'×'+c.mult.toFixed(2).replace(/\.?0+$/,''):'';$('hMultL').textContent=c.match?`Multiplier: each $1 you give becomes $${c.mult.toFixed(2)} in the fund`:'';$('hMultL').style.display=c.match?'':'none';
+ $('hL').textContent=`${many?'Endowed across '+c.k+' scholarship funds':'Endowed scholarship fund'} · ${usd(c.gift)} from you${c.match?' + '+usd(c.match)+' match':''}`;
+ const aid=Math.min(c.per/1e6,1);
+ $('tiles').innerHTML=[[usd(c.yr),'Support a year, permanently'],[usd(c.pledge),'Pledge a year over five years'],[c.per>=1.5e6?'Full cost':Math.round(aid*100)+'%','Of an average aid package'+(many?', each':'')]]
+  .map(t=>`<div class="t"><div class="v">${t[0]}</div><div class="l">${t[1]}</div></div>`).join('');
+ const g=[];
+ if(c.per>=50000)g.push(['Permanent endowed fund, with annual reports on fund value, growth, and impact',1]);
+ g.push(['Name the fund',c.per>=100000]);
+ g.push([p.pref?`Preference for ${p.pref}`:'Set a preference for a college or area of study',p.pref?true:c.per>=250000]);
+ g.push(['Thank-you statements from students and the chance to meet them',c.per>=100000]);
+ if(p.id=='soar'||p.id=='coh')g.push([p.note.replace('At full level, provides full','At full level, full').replace('Provides a','A'),true]);
+ else g.push(['Meets one student\'s full average aid package',c.per>=1e6]);
+ $('gets').innerHTML=g.map(([t,ok])=>`<li class="${ok?'':'no'}">${t}${ok?'':' <span class="slots">(available at a higher level)</span>'}</li>`).join('');
+ $('cmp').tBodies[0].innerHTML=P.map(q=>{const d=calc(q,1);return`<tr class="${q.id==st.id?'sel':''}" data-id="${q.id}" style="cursor:pointer"><td>${q.n}<small>${q.by?'Matched by '+q.by.split(',')[0]:'No match'}</small></td><td>${usd(d.gift)}</td><td>${d.match?usd(d.match):'—'}</td><td>${usd(d.fund)}</td><td>${d.match?'×'+d.mult.toFixed(2).replace(/\.?0+$/,''):'×1'}</td><td>${usd(d.yr)}</td><td>${usd(d.pledge)}</td></tr>`}).join('');
+ draw();
+}
+$('paths').addEventListener('click',e=>{const b=e.target.closest('.path');if(!b)return;st.id=b.dataset.id;ctl();render()});
+$('cmp').addEventListener('click',e=>{const r=e.target.closest('tr[data-id]');if(!r)return;st.id=r.dataset.id;if(st.n[st.id])st.n[st.id]=1;ctl();render();window.scrollTo({top:0,behavior:'smooth'})});
+$('ctl').addEventListener('input',e=>{const p=P.find(x=>x.id==st.id),v=parseFloat(e.target.value);if(isNaN(v))return;
+ st.a[p.id]=Math.max(p.min,Math.min(v,10e6));if(e.target.id=='rg')$('amt').value=st.a[p.id];else if(v<=S.mx)$('rg').value=st.a[p.id];render()});
+ctl();render();
+}
+</script>
+</body>
+</html>
