@@ -177,7 +177,7 @@ function ctl(){
  }else{const a=st.a[p.id];
   h=`<h3>Gift</h3><p>${p.id=='coh'?`Complemented by university funding, ${S.coh==1?'dollar for dollar':S.coh+' for each dollar'}.`:'An endowed fund with no match. Gifts start at $50,000.'}</p>
   <div class="range"><input type="range" id="rg" min="${p.min}" max="${S.mx}" step="25000" value="${a}" aria-label="Gift amount"><div class="money">$<input type="number" id="amt" min="${p.min}" step="5000" value="${a}" inputmode="numeric" aria-label="Gift amount in dollars"></div></div>
-  <div class="slots">${p.note||'Every endowed fund receives annual reports on fund value, growth, and impact. Funds of $100,000 or more also bring personal thank-you statements from students and the chance to meet the students who benefit.'}</div>`;
+  <div class="slots">${p.note||'Every endowed fund receives annual reports on fund value, growth, and impact. Funds of $100,000 or more also bring personal thank-you statements from students and the chance to engage with the students who benefit.'}</div>`;
  }
  $('ctl').innerHTML=h;
 }
