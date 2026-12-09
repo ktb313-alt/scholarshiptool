@@ -88,8 +88,8 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
 @media(max-width:520px){.tiles{grid-template-columns:1fr 1fr}.range{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute);font-weight:400}.stack tr{border-bottom:1px solid var(--rule)}}
 @media(max-width:600px){
- .paths{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:16px}
- .path{padding:10px 6px;text-align:center}.path b{font-size:13px}.path span,.path .lg{display:none}.path .sm{display:block}
+ .paths{display:flex;gap:6px;margin-bottom:16px}
+ .path{flex:1 1 0;padding:10px 4px;text-align:center}.path b{font-size:clamp(11.5px,3.4vw,13px)}.path span,.path .lg{display:none}.path .sm{display:block}
  .say{font-size:17px;margin-bottom:12px}
  .fig{height:120px}.legend{font-size:12px;gap:4px 12px}
  .model{margin-top:16px;gap:16px}.ctl{padding-top:12px}.ctl p{margin-bottom:6px}
@@ -141,9 +141,11 @@ const short=v=>v>=1e6?'$'+(v/1e6).toFixed(2).replace(/\.?0+$/,'')+'M':'$'+Math.r
    p     endowment payout rate, in percent
    coh   College of Health match per $1 given (not on the giving sheet: confirm)
    mx    right end of the giving-level bar, in dollars
+   mx    also the top of the Endowed Scholarship slider
+   sl    highest amount the number box accepts, in dollars
    show  set an option to true once its match is confirmed, false to hide it
    ================================================================= */
-const S={p:5,rs:8,ms:10,coh:1,mx:1500000};
+const S={p:5,rs:8,ms:10,coh:1,mx:1500000,sl:3000000};
 const show={rossin:true,maida:true,soar:true,coh:false,endow:true};
 const P=[
  {id:'maida',n:'Maida Family Match',sn:'Maida Match',sub:'$150,000 plus a $100,000 match',kind:'unit',unit:150000,m:()=>100000,slots:'ms',max:()=>S.ms,
@@ -158,7 +160,7 @@ const P=[
   pref:'',by:'',note:''}].filter(p=>show[p.id]);
 const st={id:'maida',n:{rossin:1,maida:1,soar:1},a:{coh:250000,endow:250000}};
 if(!P.find(p=>p.id==st.id))st.id=P[0].id;
-const levels=[{v:50000,t:'$50K',l:'Fund established'},{v:100000,t:'$100K',l:'Name the fund'},{v:250000,t:'$250K',l:'Name and set a preference'},{v:1000000,t:'$1M',l:'Full average aid package'},{v:1500000,t:'$1.5M',l:'Full cost to attend Lehigh'}];
+const levels=[{v:50000,t:'$50K',l:'Fund established'},{v:100000,t:'$100K',l:'Name the fund'},{v:250000,t:'$250K',l:'Name and set a preference'},{v:1000000,t:'$1M',l:'Full average aid package'},{v:1500000,t:'$1.5M',l:'Full cost to attend Lehigh'},{v:3000000,t:'$3M',l:'Full cost for two students'}];
 const lvl=v=>levels.filter(x=>v>=x.v).pop();
 
 function calc(p,count){
@@ -175,7 +177,7 @@ function ctl(){
   st.n[p.id]=1;
   h=`<div class="slots">${p.note}</div>`;
  }else{const a=st.a[p.id];
-  h=`<p>Use the slider to see the impact and return on an endowed scholarship.</p><div class="range"><input type="range" id="rg" min="${p.min}" max="${S.mx}" step="25000" value="${a}" aria-label="Gift amount"><div class="money">$<input type="number" id="amt" min="${p.min}" step="5000" value="${a}" inputmode="numeric" aria-label="Gift amount in dollars"></div></div>
+  h=`<p>Use the slider to see the impact and return on an endowed scholarship.</p><div class="range"><input type="range" id="rg" min="${p.min}" max="${S.mx}" step="25000" value="${a}" aria-label="Gift amount"><div class="money">$<input type="number" id="amt" min="${p.min}" max="${S.sl}" step="5000" value="${a}" inputmode="numeric" aria-label="Gift amount in dollars"></div></div>
   <div class="slots">${p.note||'Every endowed fund receives annual reports on fund value, growth, and impact. Funds of $100,000 or more also bring thank-you statements from students and a chance to follow their progress.'}</div>`;
  }
  $('ctl').innerHTML=h;
@@ -183,16 +185,16 @@ function ctl(){
 const s=$('s'),tip=$('tip');let R;
 function draw(){
  if(!R)return;const W=s.clientWidth,H=s.clientHeight,narrow=W<560;
- const top=Math.max(S.mx,R.c.per*1.04),L=0,Rr=narrow?8:18,x=v=>L+v/top*(W-L-Rr),bt=48,bh=36;
+ const top=R.c.per>S.mx?S.sl:S.mx,L=0,Rr=narrow?8:18,x=v=>L+v/top*(W-L-Rr),bt=48,bh=36;
  let g=`<rect x="${L}" y="${bt}" width="${W-L-Rr}" height="${bh}" rx="6" fill="var(--track)"/>`;
  const gw=x(R.c.giftPer)-x(0),mw=x(R.c.per)-x(R.c.giftPer);
  g+=`<rect x="${L}" y="${bt}" width="${Math.max(gw,3)}" height="${bh}" rx="6" fill="var(--gift)" data-t="g"/>`;
  if(mw>0)g+=`<rect x="${L+gw+2}" y="${bt}" width="${Math.max(mw-2,2)}" height="${bh}" rx="6" fill="var(--acc)" data-t="m"/>`;
  if(R.c.match>0)g+=`<line x1="${x(R.c.giftPer)}" x2="${x(R.c.giftPer)}" y1="${bt-8}" y2="${bt+bh+8}" stroke="var(--mute)" stroke-width="2" stroke-dasharray="3 3"/>`;
- levels.forEach((lv,i)=>{const xx=x(lv.v),hit=R.c.per>=lv.v,show=i>=2||(i==1&&!narrow);
+ levels.forEach((lv,i)=>{if(lv.v>top)return;const big=top>S.mx,xx=x(lv.v),hit=R.c.per>=lv.v,show=i>=2||(i==1&&!narrow&&!big);
   g+=`<line x1="${xx}" x2="${xx}" y1="${bt+bh}" y2="${bt+bh+12}" stroke="${hit?'var(--ink)':'var(--mute)'}" stroke-width="1.5"/>`;
-  if(show)g+=`<text x="${xx}" y="${bt+bh+30}" font-size="13" font-weight="${hit?700:400}" text-anchor="${i==4&&xx>W-60?'end':'middle'}" fill="${hit?'var(--ink)':'var(--mute)'}">${lv.t}</text>`;
-  if(!narrow&&i>=2)g+=`<text x="${xx}" y="${bt+bh+48}" font-size="12" text-anchor="${i==4&&xx>W-90?'end':'middle'}" fill="var(--mute)">${lv.l}</text>`});
+  if(show)g+=`<text x="${xx}" y="${bt+bh+30}" font-size="13" font-weight="${hit?700:400}" text-anchor="${xx>W-60?'end':'middle'}" fill="${hit?'var(--ink)':'var(--mute)'}">${lv.t}</text>`;
+  if(!narrow&&i>=(big?3:2))g+=`<text x="${xx}" y="${bt+bh+48}" font-size="12" text-anchor="${xx>W-90?'end':'middle'}" fill="var(--mute)">${lv.l}</text>`});
  const ex=x(R.c.per);g+=`<text x="${Math.min(Math.max(ex,40),W-Rr)}" y="${bt-14}" font-size="15" font-weight="800" text-anchor="${ex>W-80?'end':ex<40?'start':'middle'}" fill="var(--ink)">${short(R.c.per)}${R.c.k>1?' each':''}</text>`;
  s.innerHTML=g;
 }
@@ -226,7 +228,7 @@ function render(){
  $('hFund').textContent=usd(c.fund);$('hMult').textContent=c.match?'×'+c.mult.toFixed(2).replace(/\.?0+$/,''):'';$('hMultL').textContent=c.match?`Multiplier: each $1 given becomes $${c.mult.toFixed(2)} in the fund`:'';$('hMultL').style.display=c.match?'':'none';
  $('hL').textContent=`${many?'Endowed across '+c.k+' scholarship funds':'Endowed scholarship fund'} · ${usd(c.gift)} gift${c.match?' + '+usd(c.match)+' match':''}`;
  const aid=Math.min(c.per/1e6,1);
- $('tiles').innerHTML=[[usd(c.yr),'Support a year, permanently'],[usd(c.pledge),'Pledge a year over five years'],[c.per>=1.5e6?'Full cost to attend Lehigh':Math.round(aid*100)+'%',c.per>=1.5e6?'Tuition, room and board, and related fees':'Of an average aid package'+(many?', each':'')]]
+ $('tiles').innerHTML=[[usd(c.yr),'Support a year, permanently'],[usd(c.pledge),'Pledge a year over five years'],[c.per>=3e6?'Two students':c.per>=1.5e6?'Full cost to attend Lehigh':Math.round(aid*100)+'%',c.per>=3e6?'Full cost to attend Lehigh, every year':c.per>=1.5e6?'Tuition, room and board, and related fees':'Of an average aid package'+(many?', each':'')]]
   .map(t=>`<div class="t"><div class="v${/^[~$0-9]/.test(t[0])?'':' wr'}">${t[0]}</div><div class="l">${t[1]}</div></div>`).join('');
  const g=[];
  if(c.per>=50000)g.push(['Permanent endowed fund, with annual reports on fund value, growth, and impact',1]);
@@ -234,8 +236,8 @@ function render(){
  g.push([p.pref?`Preference for ${p.pref}`:'Set a preference for a college or area of study',p.pref?true:c.per>=250000]);
  g.push(['Thank-you statements from students and a chance to follow their progress',c.per>=100000]);
  if(p.id=='soar'||p.id=='coh')g.push([p.note.replace('At full level, provides full','At full level, full').replace('Provides a','A'),true]);
- else g.push(['Meets one student\'s full average aid package',c.per>=1e6]);
- $('gets').innerHTML=g.map(([t,ok])=>`<li class="${ok?'':'no'}">${t}${ok?'':' <span class="slots">(available at a higher level)</span>'}</li>`).join('');
+ else g.push(c.per>=3e6?['Meets up to two students\' full cost to attend Lehigh',true]:['Meets one student\'s full average aid package',c.per>=1e6]);
+ $('gets').innerHTML=g.map(([t,ok])=>`<li class="${ok?'':'no'}">${t}</li>`).join('');
  table(p);
  draw();
 }
@@ -244,8 +246,11 @@ function table(p){
 }
 $('paths').addEventListener('click',e=>{const b=e.target.closest('.path');if(!b)return;st.id=b.dataset.id;ctl();render()});
 $('cmp').addEventListener('click',e=>{const r=e.target.closest('tr[data-id]');if(!r)return;st.id=r.dataset.id;if(st.n[st.id])st.n[st.id]=1;ctl();render();window.scrollTo({top:0,behavior:'smooth'})});
-$('ctl').addEventListener('input',e=>{const p=P.find(x=>x.id==st.id),v=parseFloat(e.target.value);if(isNaN(v))return;
- st.a[p.id]=Math.max(p.min,Math.min(v,10e6));if(e.target.id=='rg')$('amt').value=st.a[p.id];else if(v<=S.mx)$('rg').value=st.a[p.id];render()});
+$('ctl').addEventListener('input',e=>{const p=P.find(x=>x.id==st.id);let v=parseFloat(e.target.value);if(isNaN(v))return;
+ if(v>S.sl){v=S.sl;e.target.value=v}
+ st.a[p.id]=Math.max(p.min,Math.min(v,S.sl));if(e.target.id=='rg')$('amt').value=st.a[p.id];else $('rg').value=st.a[p.id];render()});
+$('ctl').addEventListener('change',e=>{if(e.target.id!='amt')return;const p=P.find(x=>x.id==st.id);let v=parseFloat(e.target.value);if(isNaN(v))v=st.a[p.id];
+ v=Math.max(p.min,Math.min(Math.round(v),S.sl));st.a[p.id]=v;e.target.value=v;$('rg').value=v;render()});
 ctl();render();
 }
 
