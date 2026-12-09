@@ -19,7 +19,7 @@ LAYOUT: title and path choice, then the ladder bar wide, controls left and reado
 :root{color-scheme:light;
 --bg:#ffffff;--ink:#22160f;--mute:#6d5d52;
 --brown:#4f2c14;--gift:#4f2c14;--rule:#e6dcd3;
---acc:#137a86;--warn:#b8401c;--panel:#f7f2ed;--track:#efe7df}
+--acc:#5E74EE;--warn:#b8401c;--panel:#f7f2ed;--track:#efe7df}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
 .band{padding:clamp(16px,3vw,32px) max(3vw,12px)}
@@ -63,7 +63,7 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--brown)}
 .hero .m{font-size:22px;font-weight:800;color:var(--acc)}.hero .ml{font-size:14px;color:var(--mute);flex-basis:100%;margin-top:-6px}
 .heroL{font-size:14px;color:var(--mute);margin:6px 0 16px}
 .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 18px;border-top:1px solid var(--rule);padding-top:14px}
-.t .v{font-size:22px;font-weight:700;line-height:1.15;white-space:nowrap}
+.t .v{font-size:clamp(17px,2.1vw,22px);font-weight:700;line-height:1.15;white-space:nowrap}.t .v.wr{white-space:normal}
 .t .l{font-size:13px;line-height:1.35}
 .gets{margin:16px 0 0;padding:14px 0 0;border-top:1px solid var(--rule);list-style:none}
 .gets li{padding:4px 0 4px 26px;position:relative;font-size:15px}
@@ -112,7 +112,7 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
 <div class="paths" id="paths" role="group" aria-label="Ways to give"></div>
 <p class="say" id="say" aria-live="polite"></p>
 <div class="ladder"><div class="fig" id="f"><svg id="s" role="img" aria-label="The gift and the match shown against the scholarship giving levels"></svg><div class="tip" id="tip"></div></div>
-<div class="legend"><span><i style="background:var(--gift)"></i>Gift</span><span><i style="background:var(--acc)"></i>Match</span><span><i style="width:0;height:14px;border-left:2px dashed var(--mute);border-radius:0;background:transparent;vertical-align:-2px"></i>Without the match, the fund would stop here</span></div></div>
+<div class="legend" id="lg"><span><i style="background:var(--gift)"></i>Gift</span><span><i style="background:var(--acc)"></i>Match</span><span><i style="width:0;height:14px;border-left:2px dashed var(--mute);border-radius:0;background:transparent;vertical-align:-2px"></i>Without the match, the fund would stop here</span></div></div>
 
 <div class="model">
 <div class="ctl" id="ctl"></div>
@@ -139,45 +139,45 @@ const usd=v=>'$'+Math.round(v).toLocaleString('en-US');
 const short=v=>v>=1e6?'$'+(v/1e6).toFixed(2).replace(/\.?0+$/,'')+'M':'$'+Math.round(v/1e3)+'K';
 /* ================= EDIT THESE BEFORE PUBLISHING =================
    p     endowment payout rate, in percent
-   soar  Soaring Together university match, in dollars (not on the giving sheet: confirm)
    coh   College of Health match per $1 given (not on the giving sheet: confirm)
    mx    right end of the giving-level bar, in dollars
    show  set an option to true once its match is confirmed, false to hide it
    ================================================================= */
-const S={p:5,rs:8,ms:10,soar:500000,coh:1,mx:1500000};
-const show={rossin:true,maida:true,soar:false,coh:false,endow:true};
+const S={p:5,rs:8,ms:10,coh:1,mx:1500000};
+const show={rossin:true,maida:true,soar:true,coh:false,endow:true};
 const P=[
  {id:'maida',n:'Maida Family match',sn:'Maida match',sub:'$150,000 plus a $100,000 match',kind:'unit',unit:150000,m:()=>100000,slots:'ms',max:()=>S.ms,
   pref:'students in intercollege programs: Computer Science and Business, Integrated Business and Health, Integrated Business and Engineering, or IDEAS',by:'the Maida Family',note:'Only ten scholarships will be matched.'},
  {id:'rossin',n:'Rossin College match',sn:'Rossin match',sub:'$125,000, matched dollar for dollar',kind:'unit',unit:125000,m:()=>125000,slots:'rs',max:()=>S.rs,
   pref:'an undergraduate engineering student in the Rossin College',by:'an anonymous alumnus, dollar for dollar',note:'Only eight scholarships will be created through this match.'},
- {id:'soar',n:'Soaring Together',sn:'Soaring Together',sub:'$500,000 with a university match',kind:'unit',unit:500000,m:()=>S.soar,max:()=>3,
-  pref:'students who embody the spirit of coeducation and equitable community',by:'the university',note:'Provides a full-tuition merit scholarship, experiential learning, and mentorship.'},
+ {id:'soar',n:'Soaring Together Scholarship',sn:'Soaring Together',sub:'$500,000 for a full-tuition scholarship',kind:'topup',unit:500000,m:()=>0,max:()=>1,
+  pref:'',by:'Lehigh',note:'The university\'s financial commitment to cover full tuition is exclusive to the Soaring Together Scholarship Program.'},
  {id:'coh',n:'College of Health Scholars',sn:'Health Scholars',sub:'Any amount with a university match',kind:'var',min:100000,def:250000,m:a=>a*S.coh,
   pref:'College of Health merit scholars',by:'the university',note:'At full level, provides full tuition plus research, immersive learning, and mentorship.'},
  {id:'endow',n:'Endowed scholarship',sn:'Endowed fund',sub:'From $50,000, no match',kind:'var',min:50000,def:250000,m:()=>0,
   pref:'',by:'',note:''}].filter(p=>show[p.id]);
 const st={id:'maida',n:{rossin:1,maida:1,soar:1},a:{coh:250000,endow:250000}};
 if(!P.find(p=>p.id==st.id))st.id=P[0].id;
-const levels=[{v:50000,t:'$50K',l:'Fund established'},{v:100000,t:'$100K',l:'Name the fund'},{v:250000,t:'$250K',l:'Name and set a preference'},{v:1000000,t:'$1M',l:'Full average aid package'},{v:1500000,t:'$1.5M',l:'Full cost of attendance'}];
+const levels=[{v:50000,t:'$50K',l:'Fund established'},{v:100000,t:'$100K',l:'Name the fund'},{v:250000,t:'$250K',l:'Name and set a preference'},{v:1000000,t:'$1M',l:'Full average aid package'},{v:1500000,t:'$1.5M',l:'Full cost to attend Lehigh'}];
 const lvl=v=>levels.filter(x=>v>=x.v).pop();
 
 function calc(p,count){
- const k=count??(p.kind=='unit'?st.n[p.id]:1);
- const gift=p.kind=='unit'?p.unit*k:st.a[p.id],match=p.kind=='unit'?p.m()*k:p.m(gift),fund=gift+match,per=fund/k,giftPer=gift/k;
+ const k=count??(p.kind=='unit'?st.n[p.id]:1),fix=p.kind!='var';
+ const gift=fix?p.unit*k:st.a[p.id],match=fix?p.m()*k:p.m(gift),fund=gift+match,per=fund/k,giftPer=gift/k;
  return{k,gift,match,fund,per,giftPer,mult:fund/gift,yr:fund*S.p/100,pledge:gift/5};
 }
 $('paths').innerHTML=P.map(p=>`<button type="button" class="path" data-id="${p.id}" aria-pressed="false"><b class="lg">${p.n}</b><b class="sm">${p.sn}</b><span>${p.sub}</span></button>`).join('');
 
 function ctl(){
  const p=P.find(x=>x.id==st.id);let h='';
- if(p.kind=='unit'){const mx=p.max(),k=Math.min(st.n[p.id],Math.max(mx,1));st.n[p.id]=k;
+ if(p.kind=='topup'){h=`<h3>Gift</h3><p>A ${usd(p.unit)} endowed gift. Lehigh makes up the difference between what the fund generates and the amount of tuition awarded.</p><div class="slots">${p.note}</div>`}
+ else if(p.kind=='unit'){const mx=p.max(),k=Math.min(st.n[p.id],Math.max(mx,1));st.n[p.id]=k;
   st.n[p.id]=1;
   h=`<h3>Gift</h3><p>A ${usd(p.unit)} gift${p.m()?`, plus ${usd(p.m())} from ${p.by}`:''}.</p><div class="slots">${p.note}</div>`;
  }else{const a=st.a[p.id];
   h=`<h3>Gift</h3><p>${p.id=='coh'?`Complemented by university funding, ${S.coh==1?'dollar for dollar':S.coh+' for each dollar'}.`:'An endowed fund with no match. Gifts start at $50,000.'}</p>
   <div class="range"><input type="range" id="rg" min="${p.min}" max="${S.mx}" step="25000" value="${a}" aria-label="Gift amount"><div class="money">$<input type="number" id="amt" min="${p.min}" step="5000" value="${a}" inputmode="numeric" aria-label="Gift amount in dollars"></div></div>
-  <div class="slots">${p.note||'Every endowed fund receives annual reports on fund value, growth, and impact. Funds of $100,000 or more also bring personal thank-you statements from students and the chance to engage with the students who benefit.'}</div>`;
+  <div class="slots">${p.note||'Every endowed fund receives annual reports on fund value, growth, and impact. Funds of $100,000 or more also bring personal thank-you statements from students and the chance to meet the students who benefit.'}</div>`;
  }
  $('ctl').innerHTML=h;
 }
@@ -203,22 +203,32 @@ s.addEventListener('pointermove',e=>{const t=e.target.dataset?.t;if(!t||!R){tip.
 s.addEventListener('pointerleave',()=>tip.style.opacity=0);
 const ro=new ResizeObserver(draw);ro.observe(s);
 
+const LG=document.getElementById('lg').innerHTML;
 function render(){
  const p=P.find(x=>x.id==st.id),c=calc(p);R={p,c};
  document.querySelectorAll('.path').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id==st.id));
+ $('lg').innerHTML=p.kind=='topup'?'<span><i style="background:var(--gift)"></i>Endowed fund</span>':LG;
+ if(p.kind=='topup'){
+  $('say').innerHTML=`A gift of <b>${usd(c.gift)}</b>, paid as ${usd(c.pledge)} a year over five years, creates an endowed scholarship that covers <em>full tuition</em>. The fund generates approximately $25,000 initially, and Lehigh makes up the difference.`;
+  $('hFund').textContent='Full tuition';$('hMult').textContent='';$('hMultL').style.display='none';
+  $('hL').textContent=`Endowed scholarship fund · ${usd(c.gift)} gift + Lehigh's commitment`;
+  $('tiles').innerHTML=[['~$25,000','Generated by the fund initially, growing in perpetuity'],[usd(c.pledge),'Pledge a year over five years'],['Full tuition','Merit-based, regardless of financial need']]
+   .map(t=>`<div class="t"><div class="v${/^[~$]/.test(t[0])?'':' wr'}">${t[0]}</div><div class="l">${t[1]}</div></div>`).join('');
+  $('gets').innerHTML=['A full-tuition undergraduate merit scholarship','An experiential learning grant for hands-on experiences like study abroad and internships','Cohort-based career and professional development, alumni support, and networking','The opportunity to engage directly with the entire Soaring Together Scholar cohort','Permanent endowed fund, with annual reports on fund value, growth, and impact'].map(t=>`<li>${t}</li>`).join('');
+  table(p);draw();return}
  const L1=lvl(c.giftPer),L2=lvl(c.per),many=c.k>1;
  let say;
  if(c.giftPer<50000)say=`Endowed funds start at <b>$50,000</b>.`;
  else if(c.match>0){say=`A gift of <b>${usd(c.gift)}</b>, paid as ${usd(c.pledge)} a year over five years, becomes <em>${usd(c.fund)}</em> in endowed scholarship${many?` across ${c.k} funds`:''}.`;
-  if(L2!==L1)say+=` On its own, ${usd(c.giftPer)} reaches the ${L1?usd(L1.v)+' level':'minimum'}. Matched, ${many?'each fund':'the fund'} reaches the ${usd(L2.v)} level: ${L2.l.toLowerCase()}.`;
+  if(L2!==L1)say+=` On its own, ${usd(c.giftPer)} reaches the ${L1?usd(L1.v)+' level':'minimum'}. Matched, ${many?'each fund':'the fund'} reaches the ${usd(L2.v)} level: ${L2.l[0].toLowerCase()+L2.l.slice(1)}.`;
   else say+=c.mult==2?' That is twice what the gift alone would endow.':` That is ${c.mult.toFixed(2).replace(/\.?0+$/,'')} times what the gift alone would endow.`}
- else say=`A gift of <b>${usd(c.gift)}</b>, paid as ${usd(c.pledge)} a year over five years, creates a permanent fund at the ${usd(L2.v)} level: ${L2.l.toLowerCase()}.`;
+ else say=`A gift of <b>${usd(c.gift)}</b>, paid as ${usd(c.pledge)} a year over five years, creates a permanent fund at the ${usd(L2.v)} level: ${L2.l[0].toLowerCase()+L2.l.slice(1)}.`;
  $('say').innerHTML=say;
  $('hFund').textContent=usd(c.fund);$('hMult').textContent=c.match?'×'+c.mult.toFixed(2).replace(/\.?0+$/,''):'';$('hMultL').textContent=c.match?`Multiplier: each $1 given becomes $${c.mult.toFixed(2)} in the fund`:'';$('hMultL').style.display=c.match?'':'none';
  $('hL').textContent=`${many?'Endowed across '+c.k+' scholarship funds':'Endowed scholarship fund'} · ${usd(c.gift)} gift${c.match?' + '+usd(c.match)+' match':''}`;
  const aid=Math.min(c.per/1e6,1);
- $('tiles').innerHTML=[[usd(c.yr),'Support a year, permanently'],[usd(c.pledge),'Pledge a year over five years'],[c.per>=1.5e6?'Full cost':Math.round(aid*100)+'%','Of an average aid package'+(many?', each':'')]]
-  .map(t=>`<div class="t"><div class="v">${t[0]}</div><div class="l">${t[1]}</div></div>`).join('');
+ $('tiles').innerHTML=[[usd(c.yr),'Support a year, permanently'],[usd(c.pledge),'Pledge a year over five years'],[c.per>=1.5e6?'Full cost to attend Lehigh':Math.round(aid*100)+'%',c.per>=1.5e6?'Tuition, room and board, and related fees':'Of an average aid package'+(many?', each':'')]]
+  .map(t=>`<div class="t"><div class="v${/^[~$0-9]/.test(t[0])?'':' wr'}">${t[0]}</div><div class="l">${t[1]}</div></div>`).join('');
  const g=[];
  if(c.per>=50000)g.push(['Permanent endowed fund, with annual reports on fund value, growth, and impact',1]);
  g.push(['Name the fund',c.per>=100000]);
@@ -227,8 +237,11 @@ function render(){
  if(p.id=='soar'||p.id=='coh')g.push([p.note.replace('At full level, provides full','At full level, full').replace('Provides a','A'),true]);
  else g.push(['Meets one student\'s full average aid package',c.per>=1e6]);
  $('gets').innerHTML=g.map(([t,ok])=>`<li class="${ok?'':'no'}">${t}${ok?'':' <span class="slots">(available at a higher level)</span>'}</li>`).join('');
- $('cmp').tBodies[0].innerHTML=P.map(q=>{const d=calc(q,1);return`<tr class="${q.id==st.id?'sel':''}" data-id="${q.id}" style="cursor:pointer"><td>${q.n}<small>${q.by?'Matched by '+q.by.split(',')[0]:'No match'}</small></td><td>${usd(d.gift)}</td><td>${d.match?usd(d.match):'—'}</td><td>${usd(d.fund)}</td><td>${d.match?'×'+d.mult.toFixed(2).replace(/\.?0+$/,''):'×1'}</td><td>${usd(d.yr)}</td><td>${usd(d.pledge)}</td></tr>`}).join('');
+ table(p);
  draw();
+}
+function table(p){
+ $('cmp').tBodies[0].innerHTML=P.map(q=>{const d=calc(q,1);if(q.kind=='topup')return`<tr class="${q.id==st.id?'sel':''}" data-id="${q.id}" style="cursor:pointer"><td>${q.n}<small>Lehigh covers the rest of tuition</small></td><td>${usd(d.gift)}</td><td>Rest of tuition</td><td>${usd(d.fund)}</td><td>—</td><td>Full tuition</td><td>${usd(d.pledge)}</td></tr>`;return`<tr class="${q.id==st.id?'sel':''}" data-id="${q.id}" style="cursor:pointer"><td>${q.n}<small>${q.by?'Matched by '+q.by.split(',')[0]:'No match'}</small></td><td>${usd(d.gift)}</td><td>${d.match?usd(d.match):'—'}</td><td>${usd(d.fund)}</td><td>${d.match?'×'+d.mult.toFixed(2).replace(/\.?0+$/,''):'×1'}</td><td>${usd(d.yr)}</td><td>${usd(d.pledge)}</td></tr>`}).join('');
 }
 $('paths').addEventListener('click',e=>{const b=e.target.closest('.path');if(!b)return;st.id=b.dataset.id;ctl();render()});
 $('cmp').addEventListener('click',e=>{const r=e.target.closest('tr[data-id]');if(!r)return;st.id=r.dataset.id;if(st.n[st.id])st.n[st.id]=1;ctl();render();window.scrollTo({top:0,behavior:'smooth'})});
