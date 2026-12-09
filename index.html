@@ -146,15 +146,15 @@ const short=v=>v>=1e6?'$'+(v/1e6).toFixed(2).replace(/\.?0+$/,'')+'M':'$'+Math.r
 const S={p:5,rs:8,ms:10,coh:1,mx:1500000};
 const show={rossin:true,maida:true,soar:true,coh:false,endow:true};
 const P=[
- {id:'maida',n:'Maida Family match',sn:'Maida match',sub:'$150,000 plus a $100,000 match',kind:'unit',unit:150000,m:()=>100000,slots:'ms',max:()=>S.ms,
+ {id:'maida',n:'Maida Family Match',sn:'Maida Match',sub:'$150,000 plus a $100,000 match',kind:'unit',unit:150000,m:()=>100000,slots:'ms',max:()=>S.ms,
   pref:'students in intercollege programs: Computer Science and Business, Integrated Business and Health, Integrated Business and Engineering, or IDEAS',by:'the Maida Family',note:'Only ten scholarships will be matched.'},
- {id:'rossin',n:'Rossin College match',sn:'Rossin match',sub:'$125,000, matched dollar for dollar',kind:'unit',unit:125000,m:()=>125000,slots:'rs',max:()=>S.rs,
+ {id:'rossin',n:'Rossin College Match',sn:'Rossin Match',sub:'$125,000, matched dollar for dollar',kind:'unit',unit:125000,m:()=>125000,slots:'rs',max:()=>S.rs,
   pref:'an undergraduate engineering student in the Rossin College',by:'an anonymous alumnus, dollar for dollar',note:'Only eight scholarships will be created through this match.'},
  {id:'soar',n:'Soaring Together Scholarship',sn:'Soaring Together',sub:'$500,000 for a full-tuition scholarship',kind:'topup',unit:500000,m:()=>0,max:()=>1,
   pref:'',by:'Lehigh',note:'The university\'s financial commitment to cover full tuition is exclusive to the Soaring Together Scholarship Program.'},
  {id:'coh',n:'College of Health Scholars',sn:'Health Scholars',sub:'Any amount with a university match',kind:'var',min:100000,def:250000,m:a=>a*S.coh,
   pref:'College of Health merit scholars',by:'the university',note:'At full level, provides full tuition plus research, immersive learning, and mentorship.'},
- {id:'endow',n:'Endowed scholarship',sn:'Endowed fund',sub:'From $50,000, no match',kind:'var',min:50000,def:250000,m:()=>0,
+ {id:'endow',n:'Endowed Scholarship',sn:'Endowed fund',sub:'From $50,000, no match',kind:'var',min:50000,def:250000,m:()=>0,
   pref:'',by:'',note:''}].filter(p=>show[p.id]);
 const st={id:'maida',n:{rossin:1,maida:1,soar:1},a:{coh:250000,endow:250000}};
 if(!P.find(p=>p.id==st.id))st.id=P[0].id;
@@ -233,7 +233,7 @@ function render(){
  if(c.per>=50000)g.push(['Permanent endowed fund, with annual reports on fund value, growth, and impact',1]);
  g.push(['Name the fund',c.per>=100000]);
  g.push([p.pref?`Preference for ${p.pref}`:'Set a preference for a college or area of study',p.pref?true:c.per>=250000]);
- g.push(['Thank-you statements from students and the chance to meet them',c.per>=100000]);
+ g.push(['Thank-you statements from students and the chance to follow their progress.',c.per>=100000]);
  if(p.id=='soar'||p.id=='coh')g.push([p.note.replace('At full level, provides full','At full level, full').replace('Provides a','A'),true]);
  else g.push(['Meets one student\'s full average aid package',c.per>=1e6]);
  $('gets').innerHTML=g.map(([t,ok])=>`<li class="${ok?'':'no'}">${t}${ok?'':' <span class="slots">(available at a higher level)</span>'}</li>`).join('');
