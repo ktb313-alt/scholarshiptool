@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!DOCTYPE html> 
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -161,7 +161,7 @@ const P=[
   pref:'',by:'',note:''}].filter(p=>show[p.id]);
 const st={id:'maida',n:{rossin:1,maida:1,soar:1},a:{coh:250000,endow:250000}};
 if(!P.find(p=>p.id==st.id))st.id=P[0].id;
-const levels=[{v:50000,t:'$50K',l:'Fund established'},{v:100000,t:'$100K',l:'Name the fund'},{v:250000,t:'$250K',l:'Name and set a preference'},{v:1000000,t:'$1M',l:'Full average aid package'},{v:1500000,t:'$1.5M',l:'Full cost to attend Lehigh'},{v:3000000,t:'$3M',l:'Full cost for two students'}];
+const levels=[{v:50000,t:'$50K',l:'Fund established'},{v:100000,t:'$100K',l:'Name the fund'},{v:250000,t:'$250K',l:'Name and set a preference'},{v:1000000,t:'$1M',l:'Average aid package'},{v:1500000,t:'$1.5M',l:'Full cost to attend Lehigh'},{v:3000000,t:'$3M',l:'Full cost for two students'}];
 const lvl=v=>levels.filter(x=>v>=x.v).pop();
 
 function calc(p,count){
@@ -237,7 +237,7 @@ function render(){
  g.push([p.pref?`Preference for ${p.pref}`:'Set a preference for a college or area of study',p.pref?true:c.per>=250000]);
  g.push(['Thank-you statements from students and a chance to follow their progress',c.per>=100000]);
  if(p.id=='soar'||p.id=='coh')g.push([p.note.replace('At full level, provides full','At full level, full').replace('Provides a','A'),true]);
- else g.push(c.per>=3e6?['Meets up to two students\' full cost to attend Lehigh',true]:['Meets one student\'s full average aid package',c.per>=1e6]);
+ else g.push(c.per>=3e6?['Meets up to two students\' full cost to attend Lehigh',true]:['Meets one student\'s average aid package',c.per>=1e6]);
  $('gets').innerHTML=g.map(([t,ok])=>`<li class="${ok?'':'no'}">${t}</li>`).join('');
  table(p);
  draw();
