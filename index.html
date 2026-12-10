@@ -7,13 +7,13 @@
 <meta name="robots" content="noindex">
 <meta name="claude:search" content="An interactive scholarship match calculator for endowed scholarship giving. A viewer picks a match program or an unmatched endowed scholarship, sets the gift size or number of scholarships, and sees the gift and match fill a bar against the giving levels, with the fund total, multiplier, yearly support and pledge schedule. Includes a side-by-side comparison table. Brown and white briefing style.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
 /*
 VOICE: clear, exact, generous; a gift officer's calculator a donor can drive in the room.
 IDEA: the scholarship giving-levels ladder, with the donor's gift and the match filling it.
 PICTURE: one long bar on the levels scale: brown for the donor, teal for the match, a ghost tick where the gift alone would land.
-COLOUR and TYPE: Lehigh brown on white, teal accent for match money only; Libre Franklin.
+COLOUR and TYPE: Lehigh brown on white, teal accent for match money only; Sora for headings and figures, Inter for body.
 LAYOUT: title and path choice, then the ladder bar wide, controls left and readout right, comparison table, notes.
 */
 :root{color-scheme:light;
@@ -21,7 +21,8 @@ LAYOUT: title and path choice, then the ladder bar wide, controls left and reado
 --brown:#4f2c14;--gift:#4f2c14;--rule:#e6dcd3;
 --acc:#5E74EE;--warn:#b8401c;--panel:#f7f2ed;--track:#efe7df}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.path b,.hero .v,.hero .m,.t .v{font-family:"Sora","Inter",system-ui,sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Inter",system-ui,sans-serif;overflow-x:clip}
 .band{padding:clamp(16px,3vw,32px) max(3vw,12px)}
 .wrap{max-width:1240px;margin:0 auto}
 h1{font-size:clamp(30px,4.2vw,48px);line-height:1.06;font-weight:800;margin:0 0 12px;text-wrap:balance;color:var(--brown);max-width:21ch}
@@ -45,13 +46,13 @@ h2{font-size:clamp(22px,2.6vw,30px);line-height:1.1;margin:0 0 10px;text-wrap:ba
 .ctl h3,.out h3{font-size:15px;margin:0 0 4px;color:var(--brown)}
 .ctl p{margin:0 0 12px;font-size:14px;color:var(--mute)}
 .step{display:flex;align-items:center;gap:12px;margin:8px 0 6px}
-.step button{width:44px;height:44px;border-radius:22px;border:1.5px solid var(--brown);background:transparent;color:var(--brown);font:700 22px/1 "Libre Franklin",sans-serif;cursor:pointer}
+.step button{width:44px;height:44px;border-radius:22px;border:1.5px solid var(--brown);background:transparent;color:var(--brown);font:700 22px/1 "Inter",sans-serif;cursor:pointer}
 .step button:disabled{opacity:.35;cursor:default}
 .step output{font-size:28px;font-weight:800;min-width:2ch;text-align:center}
 .range{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:12px;align-items:center;margin:8px 0}
 input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--brown)}
 .money{display:flex;align-items:center;gap:4px;font-size:16px}
-.money input,.set input{font:16px "Libre Franklin",sans-serif;padding:9px 8px;border:1px solid var(--rule);border-radius:6px;background:var(--bg);color:var(--ink);width:100%;text-align:right}
+.money input,.set input{font:16px "Inter",sans-serif;padding:9px 8px;border:1px solid var(--rule);border-radius:6px;background:var(--bg);color:var(--ink);width:100%;text-align:right}
 .slots{font-size:13px;color:var(--mute);margin-top:4px}
 .dots{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0 2px}
 .dots i{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--acc)}
@@ -156,7 +157,7 @@ const P=[
   pref:'',by:'Lehigh',note:'The Soaring Together Scholarship Program supports men and women who embody the spirit of coeducation and equitable community.'},
  {id:'coh',n:'College of Health Scholars',sn:'Health Scholars',sub:'Any amount with a university match',kind:'var',min:100000,def:250000,m:a=>a*S.coh,
   pref:'College of Health merit scholars',by:'the university',note:'At full level, provides full tuition plus research, immersive learning, and mentorship.'},
- {id:'endow',n:'Endowed Scholarship',sn:'Endowed Fund',sub:'From $50,000',kind:'var',min:50000,def:250000,m:()=>0,
+ {id:'endow',n:'Endowed Scholarship',sn:'Endowed Fund',sub:'From $50,000, no match',kind:'var',min:50000,def:250000,m:()=>0,
   pref:'',by:'',note:''}].filter(p=>show[p.id]);
 const st={id:'maida',n:{rossin:1,maida:1,soar:1},a:{coh:250000,endow:250000}};
 if(!P.find(p=>p.id==st.id))st.id=P[0].id;
@@ -187,19 +188,19 @@ function draw(){
  if(!R)return;const W=s.clientWidth,H=s.clientHeight,narrow=W<560;
  const top=R.c.per>S.mx?S.sl:S.mx,L=0,Rr=narrow?8:18,x=v=>L+v/top*(W-L-Rr),bt=48,bh=36;
  let g=`<rect x="${L}" y="${bt}" width="${W-L-Rr}" height="${bh}" rx="6" fill="var(--track)"/>`;
- const gw=x(R.c.giftPer)-x(0),mw=x(R.c.per)-x(R.c.giftPer);
+ const tu=R.p.kind=='topup',endV=tu?1e6:R.c.per,gw=x(R.c.giftPer)-x(0),mw=x(endV)-x(R.c.giftPer);
  g+=`<rect x="${L}" y="${bt}" width="${Math.max(gw,3)}" height="${bh}" rx="6" fill="var(--gift)" data-t="g"/>`;
  if(mw>0)g+=`<rect x="${L+gw+2}" y="${bt}" width="${Math.max(mw-2,2)}" height="${bh}" rx="6" fill="var(--acc)" data-t="m"/>`;
  if(R.c.match>0)g+=`<line x1="${x(R.c.giftPer)}" x2="${x(R.c.giftPer)}" y1="${bt-8}" y2="${bt+bh+8}" stroke="var(--mute)" stroke-width="2" stroke-dasharray="3 3"/>`;
- levels.forEach((lv,i)=>{if(lv.v>top)return;const big=top>S.mx,xx=x(lv.v),hit=R.c.per>=lv.v,show=i>=2||(i==1&&!narrow&&!big);
+ levels.forEach((lv,i)=>{if(lv.v>top)return;const big=top>S.mx,xx=x(lv.v),hit=endV>=lv.v,show=i>=2||(i==1&&!narrow&&!big);
   g+=`<line x1="${xx}" x2="${xx}" y1="${bt+bh}" y2="${bt+bh+12}" stroke="${hit?'var(--ink)':'var(--mute)'}" stroke-width="1.5"/>`;
   if(show)g+=`<text x="${xx}" y="${bt+bh+30}" font-size="13" font-weight="${hit?700:400}" text-anchor="${xx>W-60?'end':'middle'}" fill="${hit?'var(--ink)':'var(--mute)'}">${lv.t}</text>`;
   if(!narrow&&i>=(big?3:2))g+=`<text x="${xx}" y="${bt+bh+48}" font-size="12" text-anchor="${xx>W-90?'end':'middle'}" fill="var(--mute)">${lv.l}</text>`});
- const ex=x(R.c.per);g+=`<text x="${Math.min(Math.max(ex,40),W-Rr)}" y="${bt-14}" font-size="15" font-weight="800" text-anchor="${ex>W-80?'end':ex<40?'start':'middle'}" fill="var(--ink)">${short(R.c.per)}${R.c.k>1?' each':''}</text>`;
+ const ex=x(endV);g+=tu?`<text x="${x(R.c.giftPer)}" y="${bt-14}" font-size="15" font-weight="800" text-anchor="middle" fill="var(--ink)">${short(R.c.giftPer)}</text>`:`<text x="${Math.min(Math.max(ex,40),W-Rr)}" y="${bt-14}" font-size="15" font-weight="800" text-anchor="${ex>W-80?'end':ex<40?'start':'middle'}" fill="var(--ink)">${short(R.c.per)}${R.c.k>1?' each':''}</text>`;
  s.innerHTML=g;
 }
 s.addEventListener('pointermove',e=>{const t=e.target.dataset?.t;if(!t||!R){tip.style.opacity=0;return}const b=$('f').getBoundingClientRect();
- tip.innerHTML=t=='g'?`<b>Gift</b><br>${usd(R.c.giftPer)}${R.c.k>1?' per scholarship':''}`:`<b>Match from ${R.p.by}</b><br>${usd(R.c.per-R.c.giftPer)}${R.c.k>1?' per scholarship':''}`;
+ tip.innerHTML=t=='g'?`<b>Gift</b><br>${usd(R.c.giftPer)}${R.c.k>1?' per scholarship':''}`:R.p.kind=='topup'?'<b>Funding from Lehigh</b><br>Complements the gift':`<b>Match from ${R.p.by}</b><br>${usd(R.c.per-R.c.giftPer)}${R.c.k>1?' per scholarship':''}`;
  tip.style.opacity=1;tip.style.left=Math.max(0,Math.min(e.clientX-b.left+12,b.width-220))+'px';tip.style.top='0px'});
 s.addEventListener('pointerleave',()=>tip.style.opacity=0);
 const ro=new ResizeObserver(draw);ro.observe(s);
@@ -208,7 +209,7 @@ const LG=document.getElementById('lg').innerHTML;
 function render(){
  const p=P.find(x=>x.id==st.id),c=calc(p);R={p,c};
  document.querySelectorAll('.path').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id==st.id));
- $('lg').innerHTML=p.kind=='topup'?'<span><i style="background:var(--gift)"></i>Endowed fund</span>':p.m(st.a[p.id]||p.unit)>0?LG:'<span><i style="background:var(--gift)"></i>Gift</span>';
+ $('lg').innerHTML=p.kind=='topup'?'<span><i style="background:var(--gift)"></i>Gift</span><span><i style="background:var(--acc)"></i>Funding from Lehigh</span>':p.m(st.a[p.id]||p.unit)>0?LG:'<span><i style="background:var(--gift)"></i>Gift</span>';
  if(p.kind=='topup'){
   $('say').innerHTML=`When complemented by funding from Lehigh, a gift of <b>${usd(c.gift)}</b> will provide a student in the program with a <em>full-tuition merit scholarship</em>, experiential learning opportunities, and mentorships.`;
   $('hFund').textContent='Full tuition';$('hMult').textContent='';$('hMultL').style.display='none';
