@@ -156,7 +156,7 @@ const P=[
   pref:'',by:'Lehigh',note:'The Soaring Together Scholarship Program supports men and women who embody the spirit of coeducation and equitable community.'},
  {id:'coh',n:'College of Health Scholars',sn:'Health Scholars',sub:'Any amount with a university match',kind:'var',min:100000,def:250000,m:a=>a*S.coh,
   pref:'College of Health merit scholars',by:'the university',note:'At full level, provides full tuition plus research, immersive learning, and mentorship.'},
- {id:'endow',n:'Endowed Scholarship',sn:'Endowed Fund',sub:'From $50,000, no match',kind:'var',min:50000,def:250000,m:()=>0,
+ {id:'endow',n:'Endowed Scholarship',sn:'Endowed Fund',sub:'From $50,000',kind:'var',min:50000,def:250000,m:()=>0,
   pref:'',by:'',note:''}].filter(p=>show[p.id]);
 const st={id:'maida',n:{rossin:1,maida:1,soar:1},a:{coh:250000,endow:250000}};
 if(!P.find(p=>p.id==st.id))st.id=P[0].id;
